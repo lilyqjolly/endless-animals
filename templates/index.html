@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Endless Animals</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header>
+        <h1 class="title">Endless Animals</h1>
+        <p class="subtitle">Pick your favorite!</p>
+        <button id="mute-btn" class="mute-btn" title="Toggle sound">&#128264;</button>
+    </header>
+
+    <div id="timer-section" class="timer-section">
+        <div class="timer-bar-track">
+            <div id="timer-bar" class="timer-bar"></div>
+        </div>
+        <div id="timer-number" class="timer-number">10</div>
+    </div>
+
+    <div id="streak-info" class="streak-info hidden">
+        <span id="champion-name" class="champion-name"></span>
+        <span id="win-streak" class="win-streak"></span>
+    </div>
+
+    <main id="game-area" class="game-area">
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Finding cute animals...</p>
+        </div>
+
+        <div id="error-message" class="error-message hidden">
+            <p>Oh no! The animals are hiding right now.</p>
+            <button class="btn btn-primary" onclick="loadPair()">Try Again</button>
+        </div>
+
+        <div id="cards" class="cards hidden">
+            <div class="card" id="card-left" onclick="vote('left')">
+                <div class="card-image-wrap">
+                    <img id="img-left" src="" alt="Animal" onerror="this.src='/static/images/placeholder.png'">
+                </div>
+                <p class="card-label" id="label-left"></p>
+            </div>
+            <div class="card" id="card-right" onclick="vote('right')">
+                <div class="card-image-wrap">
+                    <img id="img-right" src="" alt="Animal" onerror="this.src='/static/images/placeholder.png'">
+                </div>
+                <p class="card-label" id="label-right"></p>
+            </div>
+        </div>
+    </main>
+
+    <div class="done-section">
+        <button id="done-btn" class="btn btn-done" onclick="finishGame()">I'm Done!</button>
+    </div>
+
+    <section id="leaderboard-section" class="leaderboard-section hidden">
+        <h2 class="leaderboard-title">Top 10</h2>
+        <div id="leaderboard" class="leaderboard"></div>
+    </section>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <script src="/static/js/sounds.js"></script>
+    <script src="/static/js/confetti.js"></script>
+    <script src="/static/js/game.js"></script>
+</body>
+</html>

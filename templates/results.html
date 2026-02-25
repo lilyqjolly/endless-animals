@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Endless Animals — Results!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="results-body">
+    <header>
+        <h1 class="title">Endless Animals</h1>
+        <button id="mute-btn" class="mute-btn" title="Toggle sound">&#128264;</button>
+    </header>
+
+    <main class="results-main">
+        <div id="results-loading" class="loading">
+            <div class="spinner"></div>
+            <p>Counting the votes...</p>
+        </div>
+
+        <div id="no-votes" class="no-votes hidden">
+            <p>No votes yet! Go pick some cute animals first.</p>
+            <button class="btn btn-primary" onclick="window.location.href='/'">Let's Go!</button>
+        </div>
+
+        <div id="results-content" class="hidden">
+            <!-- The whole trophy scene: winner standing on the pile -->
+            <div class="trophy-scene">
+                <!-- Winner on top -->
+                <div id="winner-section" class="winner-on-top">
+                    <div class="crown">&#128081;</div>
+                    <div class="winner-card" id="winner-card">
+                        <img id="winner-img" src="" alt="Winner" onerror="this.src='/static/images/placeholder.png'">
+                    </div>
+                    <p class="winner-label" id="winner-label"></p>
+                    <p class="winner-subtitle">The cutest of them all!</p>
+                </div>
+
+                <!-- Loser pile underneath -->
+                <div id="loser-pile-section" class="loser-pile-underneath">
+                    <div id="loser-pile" class="loser-pile-stack"></div>
+                </div>
+            </div>
+
+            <div id="full-leaderboard" class="full-leaderboard hidden">
+                <h2 class="pile-title">Full Leaderboard</h2>
+                <ol id="full-ranking" class="full-ranking"></ol>
+            </div>
+
+            <div class="results-buttons">
+                <button class="btn btn-primary" onclick="playAgain()">Play Again!</button>
+                <button class="btn btn-secondary" id="toggle-leaderboard" onclick="toggleLeaderboard()">See Full Leaderboard</button>
+            </div>
+        </div>
+    </main>
+
+    <canvas id="confetti-canvas"></canvas>
+    <script src="/static/js/sounds.js"></script>
+    <script src="/static/js/confetti.js"></script>
+    <script>
+        const soundManager = new SoundManager();
+
+        async function loadResults() {
+            try {
+                const resp = await fetch("/api/results");
+                const data = await resp.json();
+
+                document.getElementById("results-loading").classList.add("hidden");
+
+                if (!data.winner) {
+                    document.getElementById("no-votes").classList.remove("hidden");
+                    return;
+                }
+
+                document.getElementById("results-content").classList.remove("hidden");
+
+                // Winner
+                const winnerImg = document.getElementById("winner-img");
+                const winnerLabel = document.getElementById("winner-label");
+                winnerImg.src = data.winner.url;
+                winnerLabel.textContent = data.winner.label + " \u2014 " + data.winner.votes + " win" + (data.winner.votes !== 1 ? "s" : "") + "!";
+
+                // Play fanfare after a short delay
+                setTimeout(function() { soundManager.play("fanfare"); }, 400);
+
+                // Loser pile — stacked underneath the winner
+                const pile = document.getElementById("loser-pile");
+                pile.innerHTML = "";
+
+                if (data.losers.length === 0) {
+                    document.getElementById("loser-pile-section").classList.add("hidden");
+                } else {
+                    data.losers.forEach(function(animal, i) {
+                        var div = document.createElement("div");
+                        div.className = "pile-stack-item";
+                        var rotation = (Math.random() * 30 - 15).toFixed(1);
+                        var xOffset = (Math.random() * 40 - 20).toFixed(1);
+                        div.style.setProperty("--rotation", rotation + "deg");
+                        div.style.setProperty("--x-offset", xOffset + "px");
+                        div.style.animationDelay = (0.8 + i * 0.12) + "s";
+                        // Items further down are smaller and more transparent
+                        var scale = Math.max(0.5, 1 - i * 0.06);
+                        div.style.setProperty("--pile-scale", scale);
+
+                        var img = document.createElement("img");
+                        img.src = animal.url;
+                        img.alt = animal.label;
+                        img.onerror = function() { this.src = '/static/images/placeholder.png'; };
+
+                        var label = document.createElement("span");
+                        label.className = "pile-stack-label";
+                        label.textContent = animal.label + " (" + animal.votes + ")";
+
+                        div.appendChild(img);
+                        div.appendChild(label);
+                        pile.appendChild(div);
+                    });
+                }
+
+                // Build full leaderboard
+                var ranking = document.getElementById("full-ranking");
+                ranking.innerHTML = "";
+                var all = [data.winner].concat(data.losers);
+                all.sort(function(a, b) { return b.votes - a.votes; });
+                var medals = ["\uD83E\uDD47", "\uD83E\uDD48", "\uD83E\uDD49"];
+                all.forEach(function(animal, i) {
+                    var li = document.createElement("li");
+                    var prefix = i < 3 ? medals[i] + " " : "";
+                    li.textContent = prefix + animal.label + " \u2014 " + animal.votes + " win" + (animal.votes !== 1 ? "s" : "");
+                    ranking.appendChild(li);
+                });
+
+                // Winner confetti
+                setTimeout(function() { launchConfetti(); }, 600);
+
+            } catch (e) {
+                document.getElementById("results-loading").classList.add("hidden");
+                document.getElementById("no-votes").classList.remove("hidden");
+            }
+        }
+
+        async function playAgain() {
+            await fetch("/api/reset", { method: "POST" });
+            window.location.href = "/";
+        }
+
+        function toggleLeaderboard() {
+            var lb = document.getElementById("full-leaderboard");
+            var btn = document.getElementById("toggle-leaderboard");
+            if (lb.classList.contains("hidden")) {
+                lb.classList.remove("hidden");
+                btn.textContent = "Hide Leaderboard";
+            } else {
+                lb.classList.add("hidden");
+                btn.textContent = "See Full Leaderboard";
+            }
+        }
+
+        // Mute button
+        document.getElementById("mute-btn").addEventListener("click", function() {
+            soundManager.toggleMute();
+            document.getElementById("mute-btn").innerHTML = soundManager.muted ? "&#128263;" : "&#128264;";
+        });
+
+        loadResults();
+    </script>
+</body>
+</html>
